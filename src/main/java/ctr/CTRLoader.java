@@ -16,7 +16,6 @@
 package ctr;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -35,10 +34,8 @@ import ghidra.program.model.address.Address;
 import ghidra.program.model.address.AddressOutOfBoundsException;
 import ghidra.program.model.address.AddressOverflowException;
 import ghidra.program.model.address.AddressSet;
-import ghidra.program.model.address.AddressSetView;
 import ghidra.program.model.lang.LanguageCompilerSpecPair;
 import ghidra.program.model.listing.Program;
-import ghidra.program.model.mem.Memory;
 import ghidra.program.model.mem.MemoryAccessException;
 import ghidra.program.model.symbol.SourceType;
 import ghidra.util.exception.CancelledException;
@@ -125,7 +122,7 @@ public class CTRLoader extends AbstractLibrarySupportLoader {
 					program.getMemory().setInt(target, base);
 				} catch (MemoryAccessException e) {
 					e.printStackTrace();
-				};
+				}
 			}
 		}
 		
@@ -140,7 +137,7 @@ public class CTRLoader extends AbstractLibrarySupportLoader {
 		
 		for (NamedExportEntry entry : namedExportTable) {
 			int base = DecodeSegOffset(segTable, entry.getSegOffset());
-			String name = reader.readTerminatedString(entry.getNameOffset(), '\0');
+			String name = reader.readAsciiString(entry.getNameOffset());
 			try {
 				Address func = program.getAddressFactory().getDefaultAddressSpace().getAddress(base);
 				program.getFunctionManager().createFunction(name, func, new AddressSet(func), SourceType.ANALYSIS);
@@ -149,7 +146,7 @@ public class CTRLoader extends AbstractLibrarySupportLoader {
 			}
 		}
 		
-		String funcs[] = {"OnLoad", "OnExit", "OnUnresolved"};
+		String[] funcs = {"OnLoad", "OnExit", "OnUnresolved"};
 		reader.setPointerIndex(0xa4);
 		for (int i = 0; i < 2; i++) {
 			int func = reader.readNextInt();
@@ -165,7 +162,7 @@ public class CTRLoader extends AbstractLibrarySupportLoader {
 		
 		int importPatchesOffset = reader.readInt(0xf8);
 		int importPatchesSize = reader.readInt(0xfc);
-		List<PatchEntry> importPatches = new ArrayList<PatchEntry>();
+		List<PatchEntry> importPatches = new ArrayList<>();
 		
 		reader.setPointerIndex(importPatchesOffset);
 		for (int i = 0; i < importPatchesSize; i++) {
@@ -190,7 +187,7 @@ public class CTRLoader extends AbstractLibrarySupportLoader {
 					program.getMemory().setInt(target, base);
 				} catch (MemoryAccessException e) {
 					e.printStackTrace();
-				};
+				}
 			}
 		}
 		
@@ -201,7 +198,7 @@ public class CTRLoader extends AbstractLibrarySupportLoader {
 		for (int i = 0; i < importNamedSize; i++) {
 			int nameAddr = reader.readNextInt();
 			int addr = reader.readNextInt();
-			String name = reader.readTerminatedString(nameAddr, '\0');
+			String name = reader.readAsciiString(nameAddr);
 			int target = DecodeSegOffset(segTable, reader.readInt(addr));
 			try {
 				if (reader.readInt(target - 4) == 0xE51FF004) {
