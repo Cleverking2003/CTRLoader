@@ -66,10 +66,9 @@ public class CTRLoader extends AbstractLibrarySupportLoader {
 	}
 
 	@Override
-	protected void load(ByteProvider provider, LoadSpec loadSpec, List<Option> options,
-			Program program, TaskMonitor monitor, MessageLog log)
+	protected void load(Program program, ImporterSettings settings)
 			throws CancelledException, IOException {
-		BinaryReader reader = new BinaryReader(provider, true);
+		BinaryReader reader = new BinaryReader(settings.provider(), true);
 		List<SegEntry> segTable = new ArrayList<>();
 		int segTableOffset = reader.readInt(0xc8);
 		int segTableSize = reader.readInt(0xcc);
@@ -81,13 +80,14 @@ public class CTRLoader extends AbstractLibrarySupportLoader {
 		
 		for (SegEntry seg : segTable) {
 			if (seg.getSize() != 0) {
-				FileBytes fileBytes = MemoryBlockUtils.createFileBytes(program, provider, seg.getOffset(), seg.getSize(), monitor);
+				FileBytes fileBytes = MemoryBlockUtils.createFileBytes(program,
+						settings.provider(), seg.getOffset(), seg.getSize(), settings.monitor());
 				try {
 					if (seg.getId() == SegId.BSS) {
-						MemoryBlockUtils.createInitializedBlock(program, false, seg.getId().name(), program.getAddressFactory().getDefaultAddressSpace().getAddress(0x80000000), seg.getSize(), "", null, true, true, false, log);
+						MemoryBlockUtils.createInitializedBlock(program, false, seg.getId().name(), program.getAddressFactory().getDefaultAddressSpace().getAddress(0x80000000), seg.getSize(), "", null, true, true, false, settings.log());
 					}
 					else {
-						MemoryBlockUtils.createInitializedBlock(program, false, seg.getId().name(), program.getAddressFactory().getDefaultAddressSpace().getAddress(seg.getOffset()), fileBytes, 0, seg.getSize(), "", null, true, true, true, log);
+						MemoryBlockUtils.createInitializedBlock(program, false, seg.getId().name(), program.getAddressFactory().getDefaultAddressSpace().getAddress(seg.getOffset()), fileBytes, 0, seg.getSize(), "", null, true, true, true, settings.log());
 					}
 				} catch (AddressOverflowException e) {
 					e.printStackTrace();
@@ -215,9 +215,9 @@ public class CTRLoader extends AbstractLibrarySupportLoader {
 
 	@Override
 	public List<Option> getDefaultOptions(ByteProvider provider, LoadSpec loadSpec,
-			DomainObject domainObject, boolean isLoadIntoProgram) {
+			DomainObject domainObject, boolean isLoadIntoProgram, boolean mirrorFsLayout) {
 		List<Option> list =
-			super.getDefaultOptions(provider, loadSpec, domainObject, isLoadIntoProgram);
+			super.getDefaultOptions(provider, loadSpec, domainObject, isLoadIntoProgram, mirrorFsLayout);
 
 		// TODO: If this loader has custom options, add them to 'list'
 		list.add(new Option("Option name goes here", "Default option value goes here"));

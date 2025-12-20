@@ -3,3 +3,4 @@ dist/
 .idea/
 gradle/
 .gradle/
+gradle.properties
